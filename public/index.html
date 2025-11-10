@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Infip Image Generator (Vercel Proxy)</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 2rem; text-align:center; background:#f7fafc; }
+    textarea, select, button { padding: .6rem; font-size:1rem; margin: .5rem 0; width: 90%; max-width: 720px; }
+    img { max-width: 90%; border-radius: 8px; margin-top: 1rem; border:1px solid #ddd; }
+    .small { font-size:0.9rem; color:#666; }
+  </style>
+</head>
+<body>
+  <h1>Infip Image Generator (via Vercel Proxy)</h1>
+  <textarea id="prompt" rows="3">A majestic lion in a field of wildflowers</textarea><br/>
+  <select id="size">
+    <option value="1024x1024">1024x1024</option>
+    <option value="512x512">512x512</option>
+  </select>
+  <button id="gen">Generate</button>
+  <div id="status" class="small"></div>
+  <div id="result"></div>
+
+  <script>
+    const btn = document.getElementById('gen');
+    const status = document.getElementById('status');
+    const result = document.getElementById('result');
+
+    btn.addEventListener('click', async () => {
+      const prompt = document.getElementById('prompt').value.trim();
+      const size = document.getElementById('size').value;
+
+      if (!prompt) { alert("Please enter a prompt"); return; }
+
+      result.innerHTML = "";
+      status.textContent = "Generating...";
+
+      try {
+        const resp = await fetch('/api/generate-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ prompt, size, n: 1 })
+        });
+
+        const data = await resp.json();
+        console.log("Response from proxy:", data);
+
+        if (!resp.ok) {
+          status.textContent = `Error: ${data.error || resp.statusText || resp.status}`;
+          return;
+        }
+
+        if (data.images && data.images.length > 0) {
+          result.innerHTML = `<img src="${data.images[0]}" alt="Generated image" />`;
+          status.textContent = "Done.";
+        } else if (data.url) {
+          result.innerHTML = `<img src="${data.url}" alt="Generated image" />`;
+          status.textContent = "Done.";
+        } else {
+          status.textContent = "No image returned.";
+          result.innerHTML = `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+        }
+      } catch (err) {
+        console.error(err);
+        status.textContent = "Request failed: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
